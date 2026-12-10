@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Troupe{% endblock %}</title>
+<meta name="description" content="Create AI influencer personas, plan 30 days of posts and review every one.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='8' y='8' width='84' height='86' rx='28' fill='%23F2452F'/%3E%3Ccircle cx='36' cy='48' r='11' fill='%23fff'/%3E%3Ccircle cx='64' cy='48' r='11' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body class="{% block body_class %}app{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+{% block body %}
+<header class="bar">
+  <a class="logo" href="/">Troupe</a>
+  <nav aria-label="Studio">
+    <a href="/studio" {% if request.url.path == '/studio' %}aria-current="page"{% endif %}>Fleet</a>
+    <a href="/studio/review">Review</a>
+    <a href="/studio/videos" {% if request.url.path == '/studio/videos' %}aria-current="page"{% endif %}>Videos</a>
+    <a href="/studio/costs" {% if request.url.path == '/studio/costs' %}aria-current="page"{% endif %}>Costs</a>
+  </nav>
+  <a class="btn" href="/studio/new">New influencer</a>
+</header>
+{% if demo_mode or demo_media %}<p class="demo"><strong>Demo mode.</strong>
+{% if demo_mode and demo_media %}Text is filled-in templates and videos use drawn placeholders. Connect Claude and fal.ai in <code>.env</code> for real ones.
+{% elif demo_mode %}Text is filled-in templates. Connect a model in <code>.env</code> for real writing.
+{% else %}Videos use drawn placeholders. Connect fal.ai in <code>.env</code> for realistic avatars and Kling clips.{% endif %}</p>{% endif %}
+<main id="main" class="wrap">{% block main %}{% endblock %}</main>
+{% endblock %}
+</body>
+</html>

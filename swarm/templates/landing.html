@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% set cast = ['Odo', 'Tully', 'Crumb', 'Brisk', 'Fernly'] %}
+{% set jobs = {'Odo': 'Slow travel', 'Tully': 'Relationship coach', 'Crumb': 'Weeknight cooking', 'Brisk': 'Student focus', 'Fernly': 'Houseplants'} %}
+{% block title %}Troupe: cast a swarm of AI influencers{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<header class="hero">
+  <div class="hero-bar"><a class="logo" href="/">Troupe</a><a href="/studio">Open the studio</a></div>
+  <div class="hero-copy">
+    <h1>Cast a swarm of AI influencers</h1>
+    <div>
+      <p>Name a niche. Agents invent the persona, plan 30 days, write the posts and turn them into talking videos. You check every frame.</p>
+      <a class="btn big" href="/studio">Open the studio</a>
+    </div>
+  </div>
+  <ul class="stage" aria-label="The sample cast">
+    {% for n in cast %}<li tabindex="0" style="--i: {{ loop.index0 }}"><span class="name">{{ n }}<small>{{ jobs[n] }}</small></span>{{ mask(n) }}</li>{% endfor %}
+  </ul>
+</header>
+<main id="main">
+  <section class="voices">
+    <div class="voices-head">
+      <h2>One topic, five voices</h2>
+      <div class="topics" role="group" aria-label="Choose a topic">
+        {% for t in samples %}<button type="button" data-topic="{{ t }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ t }}</button>{% endfor %}
+      </div>
+    </div>
+    <ul class="quotes" aria-live="polite">
+      {% for n in cast %}<li style="--c: {{ mask_color(n) }}">{{ mask(n) }}<blockquote data-voice="{{ n }}">{{ samples['Rain'][n] }}</blockquote><cite>{{ n }}</cite></li>{% endfor %}
+    </ul>
+    <p class="fine">Sample lines written for this page, to show how far apart the voices should be.</p>
+    <script type="application/json" id="samples">{{ samples|tojson }}</script>
+  </section>
+
+  <section class="trace">
+    <h2>From a niche to a finished video</h2>
+    <ol>
+      <li><h3>Persona</h3><div><p>Turns a niche into a character with rules it has to keep.</p>
+        <ul class="chips"><li>ONE word in capitals per post</li><li>Forgives every shortcut</li><li>Never mentions calories</li></ul></div></li>
+      <li><h3>Planner</h3><div><p>Lays out 30 days and never runs the same theme twice in a row.</p>
+        <ul class="week">{% for t in ['Chickpeas', 'Lazy roast chicken', 'Pan sauce', 'Cold rice', 'Broccoli', 'Last tin of tomatoes', 'One-pan gnocchi'] %}<li>{{ t }}</li>{% endfor %}</ul></div></li>
+      <li><h3>Writer</h3><div><p>Drafts the hook, caption, hashtags and an image prompt, in character.</p>
+        <p class="draft">Right, the last tin of tomatoes. Apron on.</p></div></li>
+      <li><h3>Critic</h3><div><p>Checks safety, repetition and voice. Two rewrites at most, then it's your call.</p>
+        <p class="draft cut"><s>Right, the last tin of tomatoes. Apron on.</s><em>Used that opening on Monday. Again.</em></p>
+        <p class="draft ok">We need to discuss the last tin of tomatoes.<em>Passed on draft two</em></p></div></li>
+      <li><h3>Casting</h3><div><p>Invents a realistic presenter, then keeps the same face and voice in every video.</p></div></li>
+      <li><h3>Director</h3><div><p>Breaks the post into shots. The presenter talks to camera, and cutaways show what they mean.</p>
+        <ul class="film">{% for line, scene in [("We need to discuss the last tin", false), ("It has been WAITING", true), ("Get the pan hot", true), ("Hotter", false), ("Ten minutes, done", true)] %}<li class="{{ 'scene' if scene }}">{% if not scene %}{{ mask('Crumb') }}{% endif %}<b>{{ line }}</b></li>{% endfor %}</ul>
+        <p>Kling films each shot. The edit adds cuts, captions and the AI label.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="rules">
+    <h2>Open about being artificial</h2>
+    <div>
+      <p><strong>Always labelled.</strong> Every persona, export and video frame says it's AI. The label is added in code, so no model can leave it out.</p>
+      <p><strong>Invented people only.</strong> Presenters look real, but nobody's face is copied. There is no photo upload, and casting is told never to resemble a real person.</p>
+      <p><strong>A coach, not a clinician.</strong> The relationship persona sticks to everyday communication. Drafts that stray into clinical or crisis topics get sent back too.</p>
+      <p><strong>You press publish.</strong> Nothing is posted for you. Posts leave as a CSV or Markdown file, and videos as an MP4.</p>
+    </div>
+  </section>
+
+  <section class="bench">
+    <h2>Does the swarm beat one big prompt?</h2>
+    {% if bench %}
+    <div class="scroll"><table>
+      <thead><tr><th></th><th class="n">Four agents</th><th class="n">One prompt</th></tr></thead>
+      <tbody>
+        <tr><td>Posts matched to the right persona, names hidden</td><td class="n">{{ '%.0f'|format(100*bench.arms.pipeline.match_rate) }}%</td><td class="n">{{ '%.0f'|format(100*bench.arms.single.match_rate) }}%</td></tr>
+        <tr><td>Posts reusing a phrase from another by the same persona</td><td class="n">{{ '%.0f'|format(100*bench.arms.pipeline.repeat_rate) }}%</td><td class="n">{{ '%.0f'|format(100*bench.arms.single.repeat_rate) }}%</td></tr>
+        <tr><td>Cost per post</td><td class="n">${{ '%.4f'|format(bench.arms.pipeline.cost_per_post) }}</td><td class="n">${{ '%.4f'|format(bench.arms.single.cost_per_post) }}</td></tr>
+      </tbody></table></div>
+    <p class="fine">{{ bench.arms.pipeline.posts }} posts per side with {{ bench.model }}, measured {{ bench.date }}. Random guessing matches 20%.</p>
+    {% else %}
+    <p>Not measured yet. The benchmark has all five personas write about the same topics, hides the names, and asks a judge who wrote what. It also counts repeated phrases and cost per post. Results appear here after the first run on a real model.</p>
+    {% endif %}
+  </section>
+</main>
+<footer class="curtain">
+  <h2>Who would you cast?</h2>
+  <a class="btn big" href="/studio/new">Create an influencer</a>
+  <div class="curtain-masks" aria-hidden="true">{% for n in ['Nib', 'Odo', 'Marlo', 'Crumb', 'Tully', 'Quill', 'Brisk', 'Fernly', 'Pim'] %}{{ mask(n) }}{% endfor %}</div>
+</footer>
+{% endblock %}
