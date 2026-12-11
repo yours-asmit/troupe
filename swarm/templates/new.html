@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}New influencer · Troupe{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1>New influencer</h1>
+  <p class="sub">Give the persona agent a niche. It works out the voice, themes and off-limits topics, and you can edit all of it.</p>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" class="stack">
+    <label>Niche
+      <input name="niche" required minlength="3" maxlength="200" value="{{ form.niche or '' }}" placeholder="Slow travel on a small budget" autofocus></label>
+    <label><span>Voice notes <span class="opt">(optional)</span></span>
+      <textarea name="hint" rows="3" maxlength="600" placeholder="Dry and observational. Short sentences.">{{ form.hint or '' }}</textarea></label>
+    <label><span>Audience <span class="opt">(optional)</span></span>
+      <input name="audience" maxlength="200" value="{{ form.audience or '' }}" placeholder="People with ten days off"></label>
+    <label><span>Name <span class="opt">(optional)</span></span>
+      <input name="name" maxlength="40" value="{{ form.name or '' }}" placeholder="Leave blank to have one invented"></label>
+    <p class="note">Personas are fictional and always labelled as AI. Don't base one on a real person.</p>
+    <div><button class="btn">Create influencer</button></div>
+  </form>
+</div>
+{% endblock %}

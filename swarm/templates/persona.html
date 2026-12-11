@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name or 'New persona' }} · Troupe{% endblock %}
+{% block main %}
+<div data-live data-active="{{ 1 if active or casting else 0 }}" id="persona" style="--c: {{ mask_color(p.name) }}">
+  <div class="head persona-head">
+    <div class="who">{{ mask(p.name, 112) }}
+      <div><h1>{{ p.name or 'Unnamed' }} <span class="ai">AI persona</span></h1>
+      <p class="sub">{{ p.card.tagline if p.card else p.niche }}</p></div>
+    </div>
+    <div class="row">
+      {% if active %}<span class="working">{{ p.stage }}{% if p.total %}, {{ p.done }} of {{ p.total }}{% endif %}</span>
+        <form method="post" action="/studio/p/{{ p.id }}/stop"><button class="btn quiet">Stop</button></form>
+      {% elif p.written < p.planned or not p.planned %}
+        <form method="post" action="/studio/p/{{ p.id }}/run" class="row">{% include "_days.html" %}<button class="btn">{{ 'Keep writing' if p.planned else 'Plan and write' }}</button></form>
+      {% endif %}
+      {% if p.approved %}<a class="btn quiet" href="/studio/p/{{ p.id }}/export.csv">Export CSV</a><a class="btn quiet" href="/studio/p/{{ p.id }}/export.md">Export Markdown</a>{% endif %}
+    </div>
+  </div>
+  {% if p.state == 'failed' %}<p class="alert" role="alert">{{ p.error }}</p>{% endif %}
+
+  {% if p.card %}
+  <section class="card-facts">
+    <div><h2>Voice</h2><ul>{% for v in p.card.voice %}<li>{{ v }}</li>{% endfor %}</ul></div>
+    <div><h2>Themes</h2><ul>{% for v in p.card.pillars %}<li>{{ v }}</li>{% endfor %}</ul></div>
+    <div><h2>Off limits</h2><ul>{% for v in p.card.off_limits %}<li>{{ v }}</li>{% endfor %}</ul></div>
+    <div><h2>Audience</h2><p>{{ p.card.audience }}</p><h2>Look</h2><p>{{ p.card.look }}</p></div>
+  </section>
+  {% endif %}
+
+  {% if p.card %}
+  {% set a = p.avatar or {} %}
+  <section class="presenter">
+    <div class="portrait">{% if a.image %}<img src="/media/{{ a.image }}" alt="AI-generated portrait of {{ p.name }}" width="720" height="1280"><span class="ai">{{ 'Demo drawing' if a.source == 'stub' else 'AI-generated' }}</span>{% else %}{{ mask(p.name, 96) }}{% endif %}</div>
+    <div>
+      <h2>On camera</h2>
+      {% if a.spec %}<p>{{ a.spec.appearance }} {{ a.spec.wardrobe }} {{ a.spec.setting }}</p><p class="sub">Voice: {{ voices[a.spec.voice] }}</p>
+      {% else %}<p>No presenter yet. The casting agent invents a fictional adult who suits {{ p.name }}, then keeps the same face in every video.</p>{% endif %}
+      {% if a.state == 'failed' %}<p class="alert" role="alert">{{ a.error }}</p>{% endif %}
+      {% if casting %}<p class="working">Creating the presenter</p>
+      {% elif not a.image %}<form method="post" action="/studio/p/{{ p.id }}/avatar"><button class="btn">{{ 'Try again' if a.state == 'failed' else 'Create the presenter' }}</button></form>{% endif %}
+      {% if videos %}<ul class="vlist">{% for v in videos %}<li><a href="/studio/video/{{ v.id }}">Video {{ v.id }}</a> <span class="sub">{{ v.stage }}</span></li>{% endfor %}</ul>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if posts %}
+  <div class="cal-head"><h2>Calendar</h2>
+    <p class="key"><span class="s-ready">Ready</span><span class="s-flagged">Flagged</span><span class="s-approved">Approved</span><span class="s-planned">Not written</span></p></div>
+  <ol class="calendar">
+    {% for x in posts %}
+    {% set d = post_date(p.start_date, x.day) %}
+    <li class="s-{{ x.status }}">
+      {% if x.status != 'planned' %}<a href="/studio/post/{{ x.id }}">{% else %}<div>{% endif %}
+        <span class="date">{{ d.strftime('%a') }} {{ d.day }} {{ d.strftime('%b') }}<em>{{ x.format }}</em></span>
+        <strong>{{ x.hook or x.topic }}</strong>
+        <span class="status">{{ {'planned': 'Not written', 'ready': 'Ready', 'flagged': 'Flagged', 'approved': 'Approved'}[x.status] }}</span>
+      {% if x.status != 'planned' %}</a>{% else %}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</div>
+
+{% if p.avatar and p.avatar.spec and not casting %}
+<details class="panel">
+  <summary>Change the presenter</summary>
+  <form method="post" action="/studio/p/{{ p.id }}/avatar" class="stack">
+    <label>Appearance <textarea name="appearance" rows="3" required>{{ p.avatar.spec.appearance }}</textarea></label>
+    <label>Clothes <input name="wardrobe" value="{{ p.avatar.spec.wardrobe }}"></label>
+    <label>Usual setting <input name="setting" value="{{ p.avatar.spec.setting }}"></label>
+    <label>Voice <select name="voice">{% for k, v in voices.items() %}<option value="{{ k }}" {{ 'selected' if k == p.avatar.spec.voice }}>{{ v }}</option>{% endfor %}</select></label>
+    <p class="note">Describe an invented adult, never a real person. This draws a new portrait{{ '' if demo_media else ' for about $0.08' }}. Finished videos keep the old one.</p>
+    <div><button class="btn">Redraw the presenter</button></div>
+  </form>
+</details>
+{% endif %}
+{% if p.card and not active %}
+<details class="panel">
+  <summary>Edit this persona</summary>
+  <form method="post" action="/studio/p/{{ p.id }}/card" class="stack">
+    <label>Tagline <input name="tagline" value="{{ p.card.tagline }}"></label>
+    <label>Voice rules, one per line <textarea name="voice" rows="4" required>{{ p.card.voice|join('\n') }}</textarea></label>
+    <label>Extra off-limits topics, one per line <textarea name="off_limits" rows="3">{{ p.card.off_limits|reject('in', base_limits)|join('\n') }}</textarea></label>
+    <label>Audience <input name="audience" value="{{ p.card.audience }}"></label>
+    <label>Look <input name="look" value="{{ p.card.look }}"></label>
+    <p class="note">Changes apply to posts written from now on. The four built-in limits always stay.</p>
+    <div><button class="btn">Save persona</button></div>
+  </form>
+  <form method="post" action="/studio/p/{{ p.id }}/delete" data-confirm="Delete {{ p.name }} and all their posts? This can't be undone."><button class="btn danger">Delete persona and posts</button></form>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Fleet · Troupe{% endblock %}
+{% block main %}
+{% if not personas %}
+<section class="empty">
+  <div class="empty-masks">{% for b in cast %}{{ mask(b.name) }}{% endfor %}</div>
+  <h1>Nobody on stage yet</h1>
+  <p>Start with the sample cast of five, including a travel persona and a relationship coach, or invent your own.</p>
+  <form method="post" action="/studio/cast" class="row center">
+    {% include "_days.html" %}
+    <button class="btn">Run the sample cast</button>
+    <a class="btn quiet" href="/studio/new">Create your own</a>
+  </form>
+</section>
+{% else %}
+<div data-live data-active="{{ 1 if active else 0 }}" id="fleet">
+  <div class="head">
+    <div>
+      <h1>Fleet</h1>
+      <p class="sub">{{ personas|length }} persona{{ 's' if personas|length != 1 }}, {{ waiting }} post{{ 's' if waiting != 1 }} to review, {{ approved }} approved</p>
+    </div>
+    <div class="row">
+      {% if waiting %}<a class="btn" href="/studio/review">Review posts</a>{% endif %}
+      {% if approved %}<a class="btn quiet" href="/studio/export.csv">Export CSV</a><a class="btn quiet" href="/studio/export.md">Export Markdown</a>{% endif %}
+      {% if active %}<form method="post" action="/studio/stop-all"><button class="btn quiet">Stop all</button></form>{% endif %}
+    </div>
+  </div>
+  <ul class="fleet">
+    {% for p in personas %}
+    {% set live = p.state in ('queued', 'running') %}
+    <li class="member {{ 'live' if live }}" style="--c: {{ mask_color(p.name) }}">
+      <a class="who" href="/studio/p/{{ p.id }}">
+        {{ mask(p.name, 72) }}
+        <span><strong>{{ p.name or 'Unnamed' }}</strong> <span class="ai">AI</span><br><span class="sub">{{ p.niche }}</span></span>
+      </a>
+      <div class="state">
+        {% if live %}
+        <span>{{ p.stage }}</span>
+        <div class="meter" role="progressbar" aria-label="{{ p.name }} progress" aria-valuemin="0" aria-valuemax="{{ p.total or 1 }}" aria-valuenow="{{ p.done }}"><i style="width: {{ (100 * p.done / p.total)|round if p.total else 4 }}%"></i></div>
+        {% elif p.state == 'failed' %}<span class="bad">{{ p.error }}</span>
+        {% elif p.planned %}<span>{{ p.written }} of {{ p.planned }} days written</span>
+          <div class="meter still" aria-hidden="true"><i style="width: {{ (100 * p.written / p.planned)|round }}%"></i></div>
+        {% else %}<span>{{ p.stage or 'Not started' }}</span>{% endif %}
+      </div>
+      <dl class="counts">
+        <div><dt>Ready</dt><dd>{{ p.ready }}</dd></div>
+        <div><dt>Flagged</dt><dd>{{ p.flagged }}</dd></div>
+        <div><dt>Approved</dt><dd>{{ p.approved }}</dd></div>
+      </dl>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if events %}
+  <h2>Latest from the agents</h2>
+  <ul class="feed">{% for e in events %}<li style="--c: {{ mask_color(e.name) }}"><b>{{ e.name }}</b><span class="agent">{{ e.agent }}</span><span>{{ e.message }}</span></li>{% endfor %}</ul>
+  {% endif %}
+</div>
+<form method="post" action="/studio/run-all" class="row panel">
+  <span>Everyone who isn't busy:</span>{% include "_days.html" %}<button class="btn quiet">Run the fleet</button>
+</form>
+{% endif %}
+{% endblock %}
