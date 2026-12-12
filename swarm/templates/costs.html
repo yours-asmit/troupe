@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Costs · Troupe{% endblock %}
+{% block main %}
+<h1>Costs</h1>
+<h2 class="gap">Writing</h2>
+<p class="sub">{% if budget %}${{ '%.4f'|format(total) }} spent of a ${{ '%.2f'|format(budget) }} cap. New calls stop before the cap is passed.{% else %}${{ '%.4f'|format(total) }} spent on real model calls. Demo mode is free.{% endif %}</p>
+{% if review.approved %}<p>{{ review.untouched }} of {{ review.approved }} approved posts went out of review without an edit.</p>{% endif %}
+{% if rows %}
+<div class="scroll"><table>
+  <thead><tr><th>Agent</th><th>Used by</th><th>Model</th><th class="n">Calls</th><th class="n">Tokens in</th><th class="n">Tokens out</th><th class="n">Average time</th><th class="n">Cost</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.role|capitalize }}</td><td>{{ {'app': 'App', 'bench': 'Benchmark', 'judge': 'Benchmark judge', 'video': 'Video'}[r.purpose] }}</td><td>{{ 'Demo, no model' if r.provider == 'stub' else r.model }}</td><td class="n">{{ '{:,}'.format(r.calls) }}</td><td class="n">{{ '{:,}'.format(r.tokens_in) }}</td><td class="n">{{ '{:,}'.format(r.tokens_out) }}</td><td class="n">{{ '%.1f'|format(r.seconds) }} s</td><td class="n">${{ '%.4f'|format(r.cost) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% elif not shots %}<p>No calls yet. Run a persona and each agent's usage shows up here.</p>{% endif %}
+{% if shots %}
+<h2 class="gap">Video</h2>
+<p class="sub">{% if media_budget %}${{ '%.2f'|format(media_total) }} spent of a ${{ '%.2f'|format(media_budget) }} cap, at fal.ai list prices. Failed jobs are counted too.{% else %}Placeholder media is free.{% endif %}</p>
+{% if made.n %}<p>{{ made.n }} finished video{{ 's' if made.n != 1 }}, averaging {{ '%.0f'|format(made.seconds) }} seconds and ${{ '%.2f'|format(made.cost) }} each.</p>{% endif %}
+<div class="scroll"><table>
+  <thead><tr><th>Step</th><th>Model</th><th class="n">Calls</th><th class="n">Cost</th></tr></thead>
+  <tbody>{% for r in shots %}<tr><td>{{ r.role|capitalize }}</td><td>{{ 'Demo, no model' if r.provider == 'stub' else r.model }}</td><td class="n">{{ r.calls }}</td><td class="n">${{ '%.4f'|format(r.cost) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

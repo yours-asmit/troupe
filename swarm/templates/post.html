@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}, day {{ post.day }} · Troupe{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/studio/p/{{ p.id }}">{{ p.name }}'s calendar</a>
+  <span>{% if prev %}<a href="/studio/post/{{ prev.id }}">Day {{ prev.day }}</a>{% endif %} <b>Day {{ post.day }}</b> {% if next %}<a href="/studio/post/{{ next.id }}">Day {{ next.day }}</a>{% endif %}</span></div>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<div class="review" style="--c: {{ mask_color(p.name) }}">
+  <form method="post" class="stack editor">
+    <div class="editor-head">
+      <div><h1>{{ post.topic[0]|upper }}{{ post.topic[1:] }}</h1>
+      <p class="sub">{{ post_date(p.start_date, post.day).strftime('%A') }}, {{ post.format }}, {{ post.pillar }}, goal: {{ post.goal }}</p></div>
+      <span class="tag s-{{ post.status }}">{{ post.status|capitalize }}</span>
+    </div>
+    <label>Hook <input name="hook" value="{{ post.hook }}" required></label>
+    <label>Caption <textarea name="caption" rows="8" required>{{ post.caption }}</textarea></label>
+    <label>Hashtags <input name="hashtags" value="{{ post.hashtags|join(' ') }}"></label>
+    <label>Image prompt <textarea name="image_prompt" rows="2">{{ post.image_prompt }}</textarea></label>
+    <div class="row">
+      {% if post.status == 'approved' %}
+      <button class="btn" name="action" value="save">Save and return to review</button>
+      <button class="btn quiet" name="action" value="reopen">Remove approval</button>
+      {% else %}
+      <button class="btn" name="action" value="approve">Approve{{ ' and open next' if left > 1 }}</button>
+      <button class="btn quiet" name="action" value="save">Save changes</button>
+      <span class="sub">{{ left }} left to review</span>
+      {% endif %}
+    </div>
+  </form>
+  <aside>
+    <div class="make">
+      {% if clip %}<a class="btn" href="/studio/video/{{ clip.id }}">{{ 'Watch the video' if clip.state == 'done' else 'Open the video' }}</a>{% endif %}
+      {% if not clip or clip.state == 'done' %}<form method="post" action="/studio/post/{{ post.id }}/video"><button class="btn {{ 'quiet' if clip }}">{{ 'Make another version' if clip else 'Make a video' }}</button></form>{% endif %}
+      {% if not clip %}<p class="note">Uses the saved post. You check the frames before any video is made.</p>{% endif %}
+    </div>
+    <article class="preview">
+      <header>{{ mask(p.name, 44) }}<span><strong>{{ p.name }}</strong> <span class="ai">AI</span></span></header>
+      <div class="art">{{ mask(p.name) }}<p>{{ post.hook }}</p></div>
+      <p class="cap">{{ post.caption }}</p>
+      <p class="tags">{{ post.hashtags|join(' ') }}</p>
+      <footer>{{ ai_label(p.name) }}{% if post.source == 'stub' %} <b>Demo text.</b>{% endif %}</footer>
+    </article>
+    <h2>Critic's notes</h2>
+    {% if post.edited %}<p class="sub">You edited this post. {% if post.issues %}Code checks found: {{ post.issues|join('; ') }}.{% else %}The code checks for safety and repetition pass.{% endif %}</p>{% endif %}
+    <ol class="drafts">
+      {% for d in post.drafts %}
+      <li class="{{ 'pass' if d.passed else 'fail' }}">
+        <b>Draft {{ loop.index }} {{ 'passed' if d.passed else ('was flagged for you' if loop.last else 'was sent back') }}</b>
+        {% if d.voice_score and post.source != 'stub' %}<span class="score">Voice {{ d.voice_score }}/5</span>{% endif %}
+        <q>{{ d.hook }}</q>
+        <p>{{ d.feedback }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </aside>
+</div>
+{% endblock %}
