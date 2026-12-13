@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Videos · Troupe{% endblock %}
+{% block main %}
+<div data-live data-active="{{ 1 if active else 0 }}">
+<h1>Videos</h1>
+{% if videos %}
+<ul class="reel">
+  {% for v in videos %}
+  <li><a href="/studio/video/{{ v.id }}">
+    <div class="thumb" style="--c: {{ mask_color(v.name) }}">{% if v.shots and v.shots[0].frame %}<img src="/media/{{ v.shots[0].frame }}" alt="" loading="lazy" width="720" height="1280">{% else %}{{ mask(v.name) }}{% endif %}</div>
+    <strong>{{ v.hook }}</strong><span class="sub">{{ v.name }}, {{ 'finished, %.0f seconds'|format(v.seconds) if v.state == 'done' else v.stage }}</span></a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>No videos yet. Open any written post and choose "Make a video".</p><a class="btn" href="/studio/review">Open a post</a></div>
+{% endif %}
+</div>
+{% endblock %}

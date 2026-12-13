@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ v.name }}, video · Troupe{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/studio/post/{{ v.post_id }}">{{ v.name }}, day {{ v.day }}</a><a href="/studio/videos">All videos</a></div>
+<div data-live data-active="{{ 1 if v.active else 0 }}">
+  <div class="head">
+    <div><h1>{{ v.hook }}</h1>
+    <p class="sub">{% if v.state == 'done' %}{{ '%.0f'|format(v.seconds) }} seconds, {{ v.shots|length }} shots{% else %}{{ v.stage }}{% endif %}{% if v.cost %}, ${{ '%.2f'|format(v.cost) }} spent{% endif %}</p></div>
+    {% if v.active %}<span class="working pulse">{{ v.stage }}</span>{% endif %}
+  </div>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  {% if v.state == 'failed' %}<div class="alert" role="alert"><p>{{ v.error }}</p><form method="post" action="/studio/video/{{ v.id }}/retry"><button class="btn">Try again</button></form></div>{% endif %}
+
+  {% if v.state == 'done' %}
+  <section class="screen">
+    <video controls playsinline preload="metadata" poster="/media/{{ v.shots[0].frame }}" src="/media/{{ v.file }}"></video>
+    <div>
+      <h2>Ready to download</h2>
+      <p>A vertical MP4 with captions and a visible AI label. Posting it is up to you. Most platforms also ask you to switch on their own AI-content setting.</p>
+      <p><a class="btn" href="/media/{{ v.file }}" download="{{ v.name|lower|replace(' ', '-') }}-day-{{ v.day }}.mp4">Download video</a></p>
+      {% if v.source == 'stub' %}<p class="note">This is a demo render with drawn placeholders and a computer voice.</p>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if v.state == 'review' %}
+  <section class="go panel">
+    <p><strong>Check the frames, then make the video.</strong> {% if demo_media %}Demo clips are free.{% else %}The remaining steps cost about ${{ '%.2f'|format(left) }}, mostly for Kling.{% endif %}</p>
+    {% if v.shots|selectattr('frame', 'equalto', '')|list %}<form method="post" action="/studio/video/{{ v.id }}/redraw"><button class="btn">Draw missing frames</button></form>
+    {% else %}<form method="post" action="/studio/video/{{ v.id }}/render"><button class="btn">Make the video</button></form>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if v.shots %}
+  <ol class="strip">
+    {% for s in v.shots %}
+    <li id="shot-{{ loop.index }}">
+      <div class="thumb" style="--c: {{ mask_color(v.name) }}">{% if s.clip and v.state != 'done' %}<video src="/media/{{ s.clip }}" poster="/media/{{ s.frame }}" muted playsinline controls preload="none"></video>{% elif s.frame %}<img src="/media/{{ s.frame }}" alt="Shot {{ loop.index }}: {{ s.frame_prompt }}" width="720" height="1280">{% else %}<span>{{ 'Drawing' if v.active else 'No frame' }}</span>{% endif %}</div>
+      <p class="kind">{{ loop.index }}. {{ 'To camera' if s.kind == 'avatar' else 'Cutaway' }}</p>
+      {% if v.state == 'review' %}
+      <form method="post" action="/studio/shot/{{ s.id }}" class="stack">
+        <label>Line, up to {{ limits[s.kind] }} words <textarea name="line" rows="3" required>{{ s.line }}</textarea></label>
+        <details><summary>Picture and movement</summary><div class="stack">
+          <label>Frame <textarea name="frame_prompt" rows="4" required>{{ s.frame_prompt }}</textarea></label>
+          <label>Movement <textarea name="motion" rows="2">{{ s.motion }}</textarea></label></div></details>
+        <div class="row"><button class="btn quiet" name="action" value="save">Save</button><button class="btn quiet" name="action" value="redraw">Redraw</button></div>
+      </form>
+      {% else %}<p>{{ s.line }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</div>
+{% if not v.active %}<form method="post" action="/studio/video/{{ v.id }}/delete" class="gap" data-confirm="Delete this video and its clips? This can't be undone."><button class="btn danger">Delete video</button></form>{% endif %}
+{% endblock %}
