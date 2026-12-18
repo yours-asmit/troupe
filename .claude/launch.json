@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "troupe", "runtimeExecutable": "./run.sh", "runtimeArgs": [], "port": 8200},
+    {"name": "troupe-demo", "runtimeExecutable": "env", "runtimeArgs": ["LLM_PROVIDER=stub", "MEDIA_PROVIDER=stub", "./run.sh"], "port": 8200}
+  ]
+}
