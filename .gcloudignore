@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!swarm
+**/__pycache__
+!Dockerfile
