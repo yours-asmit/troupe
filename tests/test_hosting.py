@@ -5,7 +5,7 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-from swarm import config
+from swarm import config, media
 from swarm.app import create_app
 
 
@@ -13,6 +13,7 @@ from swarm.app import create_app
 def hosted(monkeypatch):
     monkeypatch.setenv("STUDIO_PASSWORD", "correct-horse-battery")
     monkeypatch.setenv("ALLOWED_HOSTS", "troupe.example")
+    monkeypatch.setattr(media.StubMedia, "is_stub", False)  # Stands in for a provider that spends money.
     with TestClient(create_app(), base_url="https://troupe.example") as c:
         yield c
 
@@ -36,9 +37,16 @@ def test_unknown_hosts_are_refused(hosted):
     assert hosted.get("/", headers={"Host": "evil.example"}).status_code == 400
 
 
-def test_public_address_needs_a_password(tmp_path):
+def test_demo_mode_has_no_sign_in(monkeypatch):
+    monkeypatch.setenv("STUDIO_PASSWORD", "correct-horse-battery")
+    with TestClient(create_app()) as c:
+        for url in ("/", "/studio", "/studio/costs", "/studio/videos"):
+            assert c.get(url).status_code == 200, url
+
+
+def test_real_providers_need_a_password_on_a_public_address(tmp_path):
     env = os.environ | {"HOST": "0.0.0.0", "PORT": "8299", "STUDIO_PASSWORD": "", "LLM_PROVIDER": "stub",
-                        "MEDIA_PROVIDER": "stub", "SWARM_DB": str(tmp_path / "x.db")}
+                        "MEDIA_PROVIDER": "fal", "FAL_KEY": "fake", "MEDIA_BUDGET_USD": "1", "SWARM_DB": str(tmp_path / "x.db")}
     run = subprocess.run([sys.executable, "-m", "swarm"], cwd=config.ROOT, env=env, capture_output=True,
                          text=True, timeout=20)
     assert run.returncode and "STUDIO_PASSWORD" in run.stderr

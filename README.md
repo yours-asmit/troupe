@@ -49,12 +49,12 @@ The `Dockerfile` runs the app on any host that takes containers. Video editing n
 
 | Variable | Value |
 |---|---|
-| `STUDIO_PASSWORD` | 12 characters or more. The app won't start on a public address without it. |
+| `STUDIO_PASSWORD` | 12 characters or more. Needed with real AI providers: the app won't start on a public address without it. Ignored in demo mode. |
 | `ALLOWED_HOSTS` | Your public domain, such as `troupe.example.com` |
 | `SWARM_DB` | A path on a persistent disk, such as `/data/swarm.db`. Videos are kept beside it. Without a disk, a restart erases everything. |
 | `LLM_PROVIDER`, `MEDIA_PROVIDER` | `stub` for the free demo, or the real settings above |
 
-The landing page is public. The studio, videos and exports ask for the password (any username). Run one copy only, since jobs and the database live in that process.
+In demo mode there's no sign-in: anyone with the link can use the studio, and see, change or delete what's in it. With real providers only the landing page is public, and everything else asks for the password (any username). Run one copy only, since jobs and the database live in that process.
 
 ## How it works
 

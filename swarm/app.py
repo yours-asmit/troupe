@@ -76,9 +76,11 @@ def create_app(model: llm.LLM | None = None, provider=None) -> FastAPI:
 
     app = FastAPI(title="Troupe", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.fleet, app.state.studio = fleet, studio
+    app.state.spends = not (fleet.llm.is_stub and studio.media.is_stub)
     hosts = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", *hosts])
-    password = os.environ.get("STUDIO_PASSWORD", "")
+    # Demo mode is free, so it's open to anyone. Real providers spend money, so they keep the sign-in.
+    password = os.environ.get("STUDIO_PASSWORD", "") if app.state.spends else ""
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     app.mount("/media", StaticFiles(directory=media.media_dir()), name="media")
     pages = Jinja2Templates(directory=HERE / "templates")
