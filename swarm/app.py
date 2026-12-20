@@ -195,8 +195,9 @@ def create_app(model: llm.LLM | None = None, provider=None) -> FastAPI:
 
     @app.get("/studio/p/{pid}")
     def persona_page(request: Request, pid: int):
-        p = get_persona(pid)
+        # Posts first: they're saved together with the start date, so any post read here has one.
         posts = db.all("SELECT * FROM posts WHERE persona_id=? ORDER BY day", pid)
+        p = get_persona(pid)
         casting = (p["avatar"] or {}).get("state") == "working"
         videos = db.all("SELECT * FROM videos WHERE persona_id=? ORDER BY id DESC", pid)
         return page(request, "persona.html", p=p, posts=posts, active=is_active(p), casting=casting,

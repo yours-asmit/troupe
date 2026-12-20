@@ -123,3 +123,22 @@ def test_landing_never_shows_stub_numbers(client):
 def test_sample_cast_has_the_two_required_personas():
     niches = " ".join(b["niche"].lower() for b in stub.sample_cast())
     assert "travel" in niches and "relationship" in niches
+
+
+def test_persona_page_survives_the_plan_being_saved_mid_load(client, monkeypatch):
+    client.post("/studio/new", data={"niche": "Slow travel", "name": "Odo"})
+    settle()
+    real, saved = db.one, []
+
+    def one(sql, *args):
+        row = real(sql, *args)
+        if not saved and row and "card" in row:  # The planner commits just after the persona is read.
+            saved.append(True)
+            with db.transaction():
+                db.insert("posts", persona_id=1, day=1, topic="Trains", pillar="Trips", format="reel", goal="reach")
+                db.update("personas", 1, start_date="2030-01-01")
+        return row
+
+    monkeypatch.setattr(db, "one", one)
+    assert client.get("/studio/p/1").status_code == 200
+    assert saved and "Trains" in client.get("/studio/p/1").text
